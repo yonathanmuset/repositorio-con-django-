@@ -18,10 +18,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+vercel_url = os.environ.get("VERCEL_URL")
 DATABASE_URL = os.environ.get("DATABASE_URL")
 debug_setting = os.environ.get("DEBUG")
 if debug_setting is None:
-    DEBUG = not bool(render_hostname or DATABASE_URL)
+    DEBUG = not bool(render_hostname or vercel_url or DATABASE_URL)
 else:
     debug_setting = debug_setting.strip().lower()
     if debug_setting not in {"1", "true", "yes", "0", "false", "no"}:
@@ -42,11 +43,13 @@ ALLOWED_HOSTS = [
 ]
 if render_hostname:
     ALLOWED_HOSTS.append(render_hostname)
+if vercel_url:
+    ALLOWED_HOSTS.extend([".vercel.app", vercel_url])
 if DEBUG:
     ALLOWED_HOSTS.extend(["localhost", "127.0.0.1"])
 if not ALLOWED_HOSTS:
     raise ImproperlyConfigured(
-        "Set ALLOWED_HOSTS or RENDER_EXTERNAL_HOSTNAME in the environment."
+        "Set ALLOWED_HOSTS, RENDER_EXTERNAL_HOSTNAME, or VERCEL_URL in the environment."
     )
 
 
@@ -132,6 +135,12 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+CSRF_TRUSTED_ORIGINS.extend(
+    f"https://{'*' if host.startswith('.') else ''}{host}"
+    for host in ALLOWED_HOSTS
+    if host != "*"
+)
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(CSRF_TRUSTED_ORIGINS))
 
 ROOT_URLCONF = "django_portfolio.urls"
 
@@ -174,7 +183,7 @@ if DATABASE_URL:
                 key: values[-1]
                 for key, values in parse_qs(database_url.query).items()
             },
-            "CONN_MAX_AGE": 600,
+            "CONN_MAX_AGE": 0,
             "CONN_HEALTH_CHECKS": True,
         }
     }
