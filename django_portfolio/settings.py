@@ -13,7 +13,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-IS_COLLECTSTATIC = sys.argv[1:2] == ["collectstatic"]
+IS_COLLECTSTATIC = "collectstatic" in sys.argv[1:]
 
 
 # Quick-start development settings - unsuitable for production

@@ -42,6 +42,12 @@ código ni en Git:
 - `CSRF_TRUSTED_ORIGINS`: orígenes HTTPS separados por comas, por ejemplo
   `https://example.com`.
 
+En Vercel configura `DJANGO_SECRET_KEY`, `DEBUG=False`, `DATABASE_URL` (la URL
+PostgreSQL de Supabase) y `CLOUDINARY_URL` (la URL de la cuenta de Cloudinary).
+Vercel proporciona `VERCEL_URL`, que permite reconocer el dominio
+`*.vercel.app`; si usas un dominio personalizado, añádelo a `ALLOWED_HOSTS` y
+su origen HTTPS a `CSRF_TRUSTED_ORIGINS`.
+
 El despliegue debe ejecutar:
 
 ```bash
