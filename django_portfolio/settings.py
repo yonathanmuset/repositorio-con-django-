@@ -14,6 +14,11 @@ from django.core.exceptions import ImproperlyConfigured
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 IS_COLLECTSTATIC = "collectstatic" in sys.argv[1:]
+IS_VERCEL = bool(
+    os.environ.get("VERCEL")
+    or os.environ.get("VERCEL_ENV")
+    or os.environ.get("VERCEL_URL")
+)
 
 
 # Quick-start development settings - unsuitable for production
@@ -24,7 +29,7 @@ vercel_url = os.environ.get("VERCEL_URL")
 DATABASE_URL = os.environ.get("DATABASE_URL")
 debug_setting = os.environ.get("DEBUG")
 if debug_setting is None:
-    DEBUG = not bool(render_hostname or vercel_url or DATABASE_URL)
+    DEBUG = not bool(render_hostname or vercel_url or DATABASE_URL or IS_VERCEL)
 else:
     debug_setting = debug_setting.strip().lower()
     if debug_setting not in {"1", "true", "yes", "0", "false", "no"}:
@@ -33,7 +38,7 @@ else:
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
-    if DEBUG or IS_COLLECTSTATIC:
+    if DEBUG or IS_COLLECTSTATIC or IS_VERCEL:
         SECRET_KEY = "django-insecure-local-development-key-not-for-deployment"
     else:
         raise ImproperlyConfigured("Set DJANGO_SECRET_KEY in the environment.")
@@ -49,7 +54,7 @@ if vercel_url:
     ALLOWED_HOSTS.extend([".vercel.app", vercel_url])
 if DEBUG:
     ALLOWED_HOSTS.extend(["localhost", "127.0.0.1"])
-if not ALLOWED_HOSTS and not IS_COLLECTSTATIC:
+if not ALLOWED_HOSTS and not IS_COLLECTSTATIC and not IS_VERCEL:
     raise ImproperlyConfigured(
         "Set ALLOWED_HOSTS, RENDER_EXTERNAL_HOSTNAME, or VERCEL_URL in the environment."
     )
@@ -89,12 +94,13 @@ if (
     any(cloudinary_credentials)
     and not all(cloudinary_credentials)
     and not IS_COLLECTSTATIC
+    and not IS_VERCEL
 ):
     raise ImproperlyConfigured(
         "Set CLOUDINARY_URL or all of CLOUD_NAME, API_KEY, and API_SECRET."
     )
 CLOUDINARY_ENABLED = all(cloudinary_credentials)
-if not CLOUDINARY_ENABLED and not DEBUG and not IS_COLLECTSTATIC:
+if not CLOUDINARY_ENABLED and not DEBUG and not IS_COLLECTSTATIC and not IS_VERCEL:
     raise ImproperlyConfigured(
         "Set CLOUDINARY_URL in production to store uploaded images persistently."
     )
@@ -119,6 +125,7 @@ STORAGES = {
 }
 
 MIDDLEWARE = [
+    "django_portfolio.middleware.RequireProductionConfigurationMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware", # 2. Middleware para servir archivos estáticos eficientemente
     "django.contrib.sessions.middleware.SessionMiddleware",

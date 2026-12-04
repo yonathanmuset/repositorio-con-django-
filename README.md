@@ -47,6 +47,8 @@ PostgreSQL de Supabase) y `CLOUDINARY_URL` (la URL de la cuenta de Cloudinary).
 Vercel proporciona `VERCEL_URL`, que permite reconocer el dominio
 `*.vercel.app`; si usas un dominio personalizado, añádelo a `ALLOWED_HOSTS` y
 su origen HTTPS a `CSRF_TRUSTED_ORIGINS`.
+En Vercel la importación durante el build no exige esas credenciales; en
+producción se validan en la primera petición de la aplicación.
 
 El despliegue debe ejecutar:
 
