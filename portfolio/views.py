@@ -1,14 +1,24 @@
+from urllib.parse import urlsplit
+
 from django.shortcuts import render
 from .models import Project
-from blog.models import Post
 
 
 def home(request):
     projects = Project.objects.all().order_by("-pk")
-    blog_posts = Post.objects.all().order_by("-date", "-pk")[:3]
+    for project in projects:
+        project_url = urlsplit(project.url)
+        if project_url.netloc.lower() == "github.com" and (
+            project_url.path.rstrip("/") == "/yonathanmuset"
+            or project_url.path.startswith(
+                "/yonathanmuset/repositorio-con-django-"
+            )
+        ):
+            project.display_url = "https://github.com/yonathanmuset"
+        else:
+            project.display_url = project.url
+
     context = {
         "projects": projects,
-        "blog_posts": blog_posts,
-        "blog_posts_count": Post.objects.count(),
     }
     return render(request, "home.html", context)

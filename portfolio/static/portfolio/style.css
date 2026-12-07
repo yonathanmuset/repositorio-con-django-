@@ -559,11 +559,19 @@ section {
 }
 
 .project-card {
+  display: block;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 1rem;
+  color: inherit;
   overflow: hidden;
+  text-decoration: none;
   transition: all 0.5s ease;
+}
+
+.project-card:focus-visible {
+  outline: 2px solid var(--blue-light);
+  outline-offset: 4px;
 }
 
 .project-card:hover {

@@ -1,9 +1,6 @@
-import datetime
-
 from django.test import TestCase
 from django.urls import reverse
 
-from blog.models import Post
 from .models import Project
 
 
@@ -22,49 +19,100 @@ class HomePageTests(TestCase):
         self.assertContains(response, project.url)
         self.assertContains(response, "portfolio/style.")
         self.assertContains(response, "portfolio/main.")
+        page = response.content
+        link_start = page.index(f'<a href="{project.url}"'.encode())
+        description_position = page.index(project.description.encode(), link_start)
+        link_end = page.index(b"</a>", link_start)
+        self.assertLess(link_start, description_position)
+        self.assertLess(description_position, link_end)
 
-    def test_home_displays_recent_blog_posts_linked_to_detail_pages(self):
-        post = Post.objects.create(
-            title="Django article",
-            description="An introduction to Django.",
-            date=datetime.date(2026, 1, 2),
-        )
-
-        response = self.client.get(reverse("home"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, post.title)
-        self.assertContains(response, reverse("blog:post_detail", args=[post.pk]))
-        self.assertContains(response, reverse("blog:posts"))
-        self.assertContains(response, "portfolio/Yonathan_Muset_CV.")
-
-    def test_home_displays_empty_states_when_no_content_exists(self):
+    def test_home_excludes_blog_and_promotes_full_stack_profile(self):
         response = self.client.get(reverse("home"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Aún no hay proyectos publicados.")
-        self.assertContains(response, "Aún no hay publicaciones.")
-
-
-class BlogPageTests(TestCase):
-    def test_blog_list_and_detail_render_with_the_shared_layout(self):
-        post = Post.objects.create(
-            title="Django article",
-            description="An introduction to Django.",
-            date=datetime.date(2026, 1, 2),
-        )
-
-        list_response = self.client.get(reverse("blog:posts"))
-        detail_response = self.client.get(
-            reverse("blog:post_detail", args=[post.pk])
-        )
-
-        self.assertEqual(list_response.status_code, 200)
-        self.assertContains(list_response, post.title)
+        self.assertContains(response, "Desarrollador Full-Stack")
         self.assertContains(
-            list_response,
-            reverse("blog:post_detail", args=[post.pk]),
+            response, "&copy; 2026 Yonathan Muset · Desarrollador Full-Stack"
         )
-        self.assertEqual(detail_response.status_code, 200)
-        self.assertContains(detail_response, post.description)
-        self.assertContains(detail_response, "Saltar al contenido")
+        self.assertContains(response, "Bases de Datos Relacionales")
+        self.assertContains(response, "Programación Orientada a Objetos")
+        self.assertContains(response, "Sistemas Operativos")
+        self.assertContains(response, "<p>INCES <span>· 2026</span></p>", count=3)
+        self.assertContains(response, "Formación académica")
+        self.assertNotContains(response, "Blog")
+        self.assertNotContains(response, "Artículos")
+        self.assertNotContains(response, "Lógica de Programación")
+        self.assertNotContains(response, "Arquitectura del Computador")
+        self.assertNotContains(response, "Matemática Básica")
+        self.assertContains(
+            response,
+            'href="https://github.com/yonathanmuset"',
+            count=1,
+        )
+        self.assertNotContains(
+            response, "github.com/yonathanmuset/repositorio-con-django-"
+        )
+        self.assertNotContains(response, ">GitHub</a>")
+
+    def test_blog_routes_are_not_available(self):
+        self.assertEqual(self.client.get("/blog/").status_code, 404)
+        self.assertEqual(self.client.get("/blog/1/").status_code, 404)
+
+    def test_email_links_and_visible_address_use_updated_email(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            'href="mailto:yonathanmuset1998@icloud.com?subject=Contacto%20desde%20tu%20portafolio"',
+        )
+        self.assertContains(response, 'aria-label="Enviar correo electrónico"')
+        self.assertContains(
+            response, 'href="mailto:yonathanmuset1998@icloud.com"'
+        )
+        self.assertContains(response, "<p>yonathanmuset1998@icloud.com</p>")
+        self.assertNotContains(response, "Jonathanjmuset@gmail.com")
+
+    def test_project_card_keeps_specific_repository_url(self):
+        project = Project.objects.create(
+            title="GitHub project",
+            description="A project with its own repository.",
+            url="https://github.com/example/project-repository",
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, project.url)
+
+    def test_project_card_redirects_portfolio_repository_to_profile(self):
+        Project.objects.create(
+            title="Portfolio source",
+            description="The portfolio repository.",
+            url="https://github.com/yonathanmuset/repositorio-con-django-",
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="https://github.com/yonathanmuset"')
+        self.assertNotContains(
+            response, "github.com/yonathanmuset/repositorio-con-django-"
+        )
+
+    def test_project_card_redirects_general_github_profile_to_profile_url(self):
+        Project.objects.create(
+            title="GitHub profile",
+            description="A general profile link.",
+            url="https://github.com/yonathanmuset?tab=repositories",
+        )
+
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            '<a href="https://github.com/yonathanmuset" target="_blank"',
+        )
+        self.assertNotContains(response, "github.com/yonathanmuset?tab=repositories")
